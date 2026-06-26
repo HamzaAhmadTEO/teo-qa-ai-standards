@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "JSONPlaceholder - Posts",
+    "_postman_id": "jsonplaceholder-posts-1",
+    "description": "Collection for GET /posts/1 with positive and negative tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://jsonplaceholder.typicode.com",
+      "type": "string"
+    },
+    {
+      "key": "requestTimestamp",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.collectionVariables.set('requestTimestamp', new Date().toISOString());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Get Post by ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/posts/1",
+        "description": "Retrieve post with id=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let json;",
+              "try { json = pm.response.json(); } catch (e) { json = null; }",
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time less than 2 seconds', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Response has \"id\" property', function () { pm.expect(json).to.be.an('object'); pm.expect(json).to.have.property('id'); });",
+              "pm.test('Response has \"title\" property', function () { pm.expect(json).to.have.property('title'); pm.expect(json.title).to.be.a('string'); });",
+              "pm.test('Response has \"body\" property', function () { pm.expect(json).to.have.property('body'); pm.expect(json.body).to.be.a('string'); });",
+              "pm.test('Content-Type header is application/json', function () { pm.response.to.have.header('Content-Type'); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+              "pm.test('Field types are correct', function () { pm.expect(json.id).to.be.a('number'); pm.expect(json.title).to.be.a('string'); pm.expect(json.body).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Post - Not Found",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Accept", "value": "application/json" } ],
+        "url": "{{base_url}}/posts/0",
+        "description": "Request a non-existing post id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Missing resource returns 404 or empty body', function () { pm.expect(pm.response.code === 404 || pm.response.text().trim() === '').to.be.true; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Post - Invalid ID",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Accept", "value": "application/json" } ],
+        "url": "{{base_url}}/posts/abc",
+        "description": "Request with non-numeric id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": [
+            "pm.test('Invalid id format handled (400/404)', function () { pm.expect(pm.response.code).to.be.oneOf([400,404]); });"
+          ] }
+        }
+      ]
+    },
+    {
+      "name": "Get Post - SQL Injection Attempt",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Accept", "value": "application/json" } ],
+        "url": "{{base_url}}/posts/1;DROP TABLE",
+        "description": "Simulate SQL injection in id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": [
+            "pm.test('SQL injection attempt returns error without DB details', function () { pm.expect(pm.response.code).to.be.oneOf([400,404]); pm.expect(pm.response.text().toLowerCase()).to.not.include('sql'); });"
+          ] }
+        }
+      ]
+    },
+    {
+      "name": "Get Post - Special Characters",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Accept", "value": "application/json" } ],
+        "url": "{{base_url}}/posts/%00",
+        "description": "Request with special character in id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": [
+            "pm.test('Special characters in id handled safely', function () { pm.expect(pm.response.code).to.be.oneOf([400,404]); });"
+          ] }
+        }
+      ]
+    }
+  ]
+}
